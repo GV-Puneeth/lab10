@@ -3,8 +3,7 @@ agent any
 environment {
     REGISTRY = "localhost:5001"
     IMAGE_NAME = "student-demo-app"
-
-    PATH+DOCKER = "/Users/guntivenkatapuneeth/.docker/bin"
+    PATH = "/Users/guntivenkatapuneeth/.docker/bin:${env.PATH}"
 }
 
 stages {
