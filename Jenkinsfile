@@ -1,47 +1,49 @@
 pipeline {
 agent any
 environment {
-REGISTRY = "localhost:5001"
-IMAGE_NAME = "student-demo-app"
+    REGISTRY = "localhost:5001"
+    IMAGE_NAME = "student-demo-app"
 }
+
 stages {
-stage('1. Checkout Code') {
-steps {
-checkout scm
-}
-}
-stage('2. Application Build & Test') {
-steps {
-echo "Verifying Python syntax..."
-bat 'python -m py_compile app.py'
-}
-}
-stage('3. Build & Tag Docker Image') {
-steps {
-echo "Building image tagged with Build #${env.BUILD_NUMBER} and
 
-latest..."
+    stage('1. Checkout Code') {
+        steps {
+            checkout scm
+        }
+    }
 
-bat "docker build -t ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} -t
+    stage('2. Application Build & Test') {
+        steps {
+            echo "Verifying Python syntax..."
+            sh 'python3 -m py_compile app.py'
+        }
+    }
 
-${REGISTRY}/${IMAGE_NAME}:latest ."
+    stage('3. Build & Tag Docker Image') {
+        steps {
+            echo "Building Docker image with Build #${env.BUILD_NUMBER} and latest tags..."
 
+            sh """
+                docker build -t ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} -t ${REGISTRY}/${IMAGE_NAME}:latest .
+            """
+        }
+    }
+
+    stage('4. Push Image to Registry') {
+        steps {
+            echo "Pushing versioned and latest tags to local registry..."
+
+            sh "docker push ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}"
+
+            sh "docker push ${REGISTRY}/${IMAGE_NAME}:latest"
+        }
+    }
 }
-}
-stage('4. Push Image to Registry') {
-steps {
-echo "Pushing versioned and latest tags to local registry..."
-bat "docker push ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}"
-bat "docker push ${REGISTRY}/${IMAGE_NAME}:latest"
-}
-}
-}
+
 post {
-success {
-echo "Pipeline succeeded! Image
-
-${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} is available locally and in the
-registry."
-}
+    success {
+        echo "Pipeline succeeded! Image ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} is available locally and in the registry."
+    }
 }
 }
